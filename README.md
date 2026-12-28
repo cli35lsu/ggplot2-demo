@@ -57,22 +57,9 @@ save_charts()                         # save every chart
 save_charts(c("boxplot", "heatmap"))  # save only some charts
 ```
 
-### In Terminal
-
-```bash
-cd ~/"Documents/Forever LSU/claude/ggplot2-demo"
-Rscript ggplot_gallery.R                  # save every chart
-Rscript ggplot_gallery.R boxplot heatmap  # save only some charts
-```
-
 Images are saved in `plots`, inside the folder you run the program from. Running
 it again replaces the earlier images. The PDF is only updated when you save every
 chart.
-
-## Using your own data
-
-Each chart is a short function in `ggplot_gallery.R`. Copy the one you want, then
-replace the data and column names. For example, to make a box plot from a CSV file:
 
 ```r
 library(ggplot2)
