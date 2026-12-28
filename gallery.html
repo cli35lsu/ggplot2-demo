@@ -1,0 +1,318 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ggplot2 Chart Gallery</title><style>
+body{font:16px/1.5 -apple-system,"Segoe UI",sans-serif;color:#191919;background:#fff;max-width:1280px;margin:0 auto;padding:24px}
+a{color:#1b64be}nav p{margin:4px 0}h2{margin-top:48px;border-bottom:1px solid #ddd}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;align-items:start;margin:32px 0}
+section h3{grid-column:1/-1;margin:0}h3 code{color:#666;font-weight:400;font-size:14px}
+img{width:100%;border:1px solid #e6e6e6}pre{margin:0;background:#f6f6f6;padding:14px;overflow:auto;font:13px/1.5 Menlo,Consolas,monospace}
+.w{position:relative}.w button{position:absolute;top:6px;right:6px;font-size:12px;cursor:pointer}.w pre{padding-top:36px}
+@media(max-width:800px){section{grid-template-columns:minmax(0,1fr)}}</style></head><body><h1>ggplot2 Chart Gallery</h1>
+<p>Each chart is shown beside the code that makes it. Run the setup code once in R, then copy and run any chart.</p><nav>
+<p><b>Distribution of one variable:</b> <a href="#histogram">Histogram</a>, <a href="#density">Density plot</a>, <a href="#frequency_polygon">Frequency polygon</a>, <a href="#dotplot">Dot plot</a>, <a href="#ecdf">Cumulative distribution (ECDF)</a>, <a href="#qq_plot">Q-Q plot</a></p>
+<p><b>Distribution across groups:</b> <a href="#boxplot">Box plot</a>, <a href="#violin">Violin plot</a>, <a href="#jitter">Jitter (strip) plot</a></p>
+<p><b>Comparing amounts:</b> <a href="#bar">Bar chart</a>, <a href="#horizontal_bar">Horizontal bar chart</a>, <a href="#grouped_bar">Grouped bar chart</a>, <a href="#stacked_bar">Stacked bar chart</a>, <a href="#percent_stacked_bar">100% stacked bar chart</a>, <a href="#lollipop">Lollipop chart</a>, <a href="#dumbbell">Dumbbell chart</a>, <a href="#diverging_bar">Diverging bar chart</a>, <a href="#pie">Pie chart</a>, <a href="#donut">Donut chart</a>, <a href="#polar_bar">Polar bar (coxcomb) chart</a>, <a href="#waterfall">Waterfall chart</a></p>
+<p><b>Relationships between variables:</b> <a href="#scatter">Scatter plot</a>, <a href="#scatter_with_trend">Scatter plot with regression line</a>, <a href="#bubble">Bubble chart</a>, <a href="#text_labels">Labelled scatter plot</a>, <a href="#bin2d">2D histogram</a>, <a href="#hexbin">Hexbin plot</a>, <a href="#density_2d">2D density contours</a>, <a href="#filled_contour">Filled contour plot</a>, <a href="#heatmap">Heatmap</a>, <a href="#correlation_matrix">Correlation matrix</a></p>
+<p><b>Change over time:</b> <a href="#line">Line chart</a>, <a href="#multi_line">Multiple line chart</a>, <a href="#area">Area chart</a>, <a href="#stacked_area">Stacked area chart</a>, <a href="#step">Step chart</a>, <a href="#ribbon">Ribbon plot</a>, <a href="#path">Path (connected) plot</a>, <a href="#gantt">Gantt chart</a></p>
+<p><b>Uncertainty and statistics:</b> <a href="#error_bars">Means with error bars</a>, <a href="#forest">Forest (coefficient) plot</a>, <a href="#kaplan_meier">Kaplan-Meier survival curve</a>, <a href="#function_curve">Function curve</a></p>
+<p><b>Maps, surfaces and layouts:</b> <a href="#raster">Raster image</a>, <a href="#map">Choropleth map</a>, <a href="#vector_field">Vector field</a>, <a href="#facets">Small multiples (facets)</a></p>
+</nav><h2>Setup code (run this first)</h2><div class="w"><button>Copy</button><pre><code>library(ggplot2)
+
+# ---- Shared look ------------------------------------------------------------
+pal  &lt;- c(&quot;#257de0&quot;, &quot;#f47230&quot;, &quot;#00b894&quot;, &quot;#f2a600&quot;,
+          &quot;#ee7fac&quot;, &quot;#008a17&quot;, &quot;#6a4ce2&quot;, &quot;#ec4647&quot;)   # colorblind-checked order
+blue &lt;- pal[1]
+seq_low &lt;- &quot;#cce3fd&quot;; seq_high &lt;- &quot;#0e3d7e&quot;
+
+theme_set(
+  theme_minimal(base_size = 12) +
+    theme(
+      plot.title = element_text(face = &quot;bold&quot;),
+      plot.title.position = &quot;plot&quot;,
+      plot.subtitle = element_text(color = &quot;#666666&quot;),
+      plot.background = element_rect(fill = &quot;white&quot;, color = NA),
+      panel.grid.minor = element_blank(),
+      panel.grid.major = element_line(color = &quot;#e6e6e6&quot;, linewidth = 0.3),
+      legend.position = &quot;top&quot;, legend.justification = &quot;left&quot;
+    )
+)
+no_axes &lt;- theme(axis.text = element_blank(), axis.title = element_blank(),
+                 panel.grid = element_blank())
+
+# ---- Shared data ------------------------------------------------------------
+cars &lt;- transform(mtcars, model = rownames(mtcars),
+                  cyl = factor(cyl, labels = c(&quot;4 cyl&quot;, &quot;6 cyl&quot;, &quot;8 cyl&quot;)))
+class_counts &lt;- as.data.frame(table(class = mpg$class), responseName = &quot;n&quot;)
+drv_labels &lt;- c(&quot;4&quot; = &quot;4-wheel&quot;, f = &quot;Front&quot;, r = &quot;Rear&quot;)
+mpg2 &lt;- transform(as.data.frame(mpg), drive = unname(drv_labels[drv]))</code></pre></div>
+<h2>Distribution of one variable</h2>
+<section id="histogram"><h3>Histogram <code>histogram</code></h3><img src="plots/histogram.png" alt="Histogram"><div class="w"><button>Copy</button><pre><code>ggplot(faithful, aes(waiting)) +
+  geom_histogram(binwidth = 3, fill = blue, color = &quot;white&quot;) +
+  labs(title = &quot;Histogram&quot;, subtitle = &quot;Old Faithful: wait between eruptions&quot;,
+       x = &quot;Minutes&quot;, y = &quot;Count&quot;)</code></pre></div></section>
+<section id="density"><h3>Density plot <code>density</code></h3><img src="plots/density.png" alt="Density plot"><div class="w"><button>Copy</button><pre><code>ggplot(mpg2, aes(hwy, fill = drive, color = drive)) +
+  geom_density(alpha = 0.3, linewidth = 0.8) +
+  scale_fill_manual(values = pal) + scale_color_manual(values = pal) +
+  labs(title = &quot;Density plot&quot;, subtitle = &quot;Highway mileage by drive type&quot;,
+       x = &quot;Highway mpg&quot;, y = &quot;Density&quot;, fill = NULL, color = NULL)</code></pre></div></section>
+<section id="frequency_polygon"><h3>Frequency polygon <code>frequency_polygon</code></h3><img src="plots/frequency_polygon.png" alt="Frequency polygon"><div class="w"><button>Copy</button><pre><code>ggplot(mpg2, aes(hwy, color = drive)) +
+  geom_freqpoly(binwidth = 3, linewidth = 0.8) +
+  scale_color_manual(values = pal) +
+  labs(title = &quot;Frequency polygon&quot;, x = &quot;Highway mpg&quot;, y = &quot;Count&quot;, color = NULL)</code></pre></div></section>
+<section id="dotplot"><h3>Dot plot <code>dotplot</code></h3><img src="plots/dotplot.png" alt="Dot plot"><div class="w"><button>Copy</button><pre><code>ggplot(mtcars, aes(mpg)) +
+  geom_dotplot(binwidth = 1, fill = blue, color = &quot;white&quot;) +
+  scale_y_continuous(NULL, breaks = NULL) +
+  labs(title = &quot;Dot plot&quot;, subtitle = &quot;Each dot is one car&quot;, x = &quot;Miles per gallon&quot;)</code></pre></div></section>
+<section id="ecdf"><h3>Cumulative distribution (ECDF) <code>ecdf</code></h3><img src="plots/ecdf.png" alt="Cumulative distribution (ECDF)"><div class="w"><button>Copy</button><pre><code>ggplot(mpg2, aes(hwy, color = drive)) +
+  stat_ecdf(linewidth = 0.8) +
+  scale_color_manual(values = pal) +
+  labs(title = &quot;Cumulative distribution (ECDF)&quot;, x = &quot;Highway mpg&quot;,
+       y = &quot;Share of cars at or below&quot;, color = NULL)</code></pre></div></section>
+<section id="qq_plot"><h3>Q-Q plot <code>qq_plot</code></h3><img src="plots/qq_plot.png" alt="Q-Q plot"><div class="w"><button>Copy</button><pre><code>ggplot(mtcars, aes(sample = mpg)) +
+  stat_qq_line(color = &quot;#999999&quot;) + stat_qq(color = blue, size = 2.5) +
+  labs(title = &quot;Q-Q plot&quot;, subtitle = &quot;Is mpg normally distributed?&quot;,
+       x = &quot;Theoretical quantiles&quot;, y = &quot;Sample quantiles&quot;)</code></pre></div></section>
+<h2>Distribution across groups</h2>
+<section id="boxplot"><h3>Box plot <code>boxplot</code></h3><img src="plots/boxplot.png" alt="Box plot"><div class="w"><button>Copy</button><pre><code>ggplot(mpg, aes(reorder(class, hwy, median), hwy)) +
+  geom_boxplot(fill = seq_low, color = seq_high, width = 0.6) +
+  labs(title = &quot;Box plot&quot;, subtitle = &quot;Highway mileage by vehicle class&quot;,
+       x = NULL, y = &quot;Highway mpg&quot;)</code></pre></div></section>
+<section id="violin"><h3>Violin plot <code>violin</code></h3><img src="plots/violin.png" alt="Violin plot"><div class="w"><button>Copy</button><pre><code>ggplot(iris, aes(Species, Petal.Length)) +
+  geom_violin(fill = seq_low, color = blue) +
+  geom_boxplot(width = 0.08, color = seq_high, outlier.shape = NA) +
+  labs(title = &quot;Violin plot&quot;, subtitle = &quot;With a small box plot inside&quot;,
+       x = NULL, y = &quot;Petal length (cm)&quot;)</code></pre></div></section>
+<section id="jitter"><h3>Jitter (strip) plot <code>jitter</code></h3><img src="plots/jitter.png" alt="Jitter (strip) plot"><div class="w"><button>Copy</button><pre><code>ggplot(iris, aes(Species, Sepal.Length)) +
+  geom_jitter(width = 0.15, height = 0, color = blue, alpha = 0.6, size = 2) +
+  stat_summary(fun = mean, geom = &quot;crossbar&quot;, width = 0.4, color = &quot;#191919&quot;) +
+  labs(title = &quot;Jitter (strip) plot&quot;, subtitle = &quot;Black bar = mean&quot;,
+       x = NULL, y = &quot;Sepal length (cm)&quot;)</code></pre></div></section>
+<h2>Comparing amounts</h2>
+<section id="bar"><h3>Bar chart <code>bar</code></h3><img src="plots/bar.png" alt="Bar chart"><div class="w"><button>Copy</button><pre><code>ggplot(class_counts, aes(reorder(class, -n), n)) +
+  geom_col(fill = blue, width = 0.65) +
+  geom_text(aes(label = n), vjust = -0.5, color = &quot;#666666&quot;) +
+  scale_y_continuous(expand = expansion(mult = c(0.02, 0.1))) +
+  labs(title = &quot;Bar chart&quot;, subtitle = &quot;Number of cars by class&quot;, x = NULL, y = &quot;Cars&quot;)</code></pre></div></section>
+<section id="horizontal_bar"><h3>Horizontal bar chart <code>horizontal_bar</code></h3><img src="plots/horizontal_bar.png" alt="Horizontal bar chart"><div class="w"><button>Copy</button><pre><code>ggplot(class_counts, aes(n, reorder(class, n))) +
+  geom_col(fill = blue, width = 0.65) +
+  labs(title = &quot;Horizontal bar chart&quot;, x = &quot;Cars&quot;, y = NULL)</code></pre></div></section>
+<section id="grouped_bar"><h3>Grouped bar chart <code>grouped_bar</code></h3><img src="plots/grouped_bar.png" alt="Grouped bar chart"><div class="w"><button>Copy</button><pre><code>ggplot(cars, aes(cyl, fill = factor(gear))) +
+  geom_bar(position = position_dodge2(preserve = &quot;single&quot;, padding = 0.1), width = 0.7) +
+  scale_y_continuous(breaks = seq(0, 12, 3)) +
+  scale_fill_manual(values = pal) +
+  labs(title = &quot;Grouped bar chart&quot;, x = NULL, y = &quot;Cars&quot;, fill = &quot;Gears&quot;)</code></pre></div></section>
+<section id="stacked_bar"><h3>Stacked bar chart <code>stacked_bar</code></h3><img src="plots/stacked_bar.png" alt="Stacked bar chart"><div class="w"><button>Copy</button><pre><code>ggplot(cars, aes(cyl, fill = factor(gear))) +
+  geom_bar(width = 0.6, color = &quot;white&quot;, linewidth = 0.8) +
+  scale_fill_manual(values = pal) +
+  labs(title = &quot;Stacked bar chart&quot;, x = NULL, y = &quot;Cars&quot;, fill = &quot;Gears&quot;)</code></pre></div></section>
+<section id="percent_stacked_bar"><h3>100% stacked bar chart <code>percent_stacked_bar</code></h3><img src="plots/percent_stacked_bar.png" alt="100% stacked bar chart"><div class="w"><button>Copy</button><pre><code>ggplot(cars, aes(cyl, fill = factor(gear))) +
+  geom_bar(position = &quot;fill&quot;, width = 0.6, color = &quot;white&quot;, linewidth = 0.8) +
+  scale_y_continuous(labels = function(x) paste0(100 * x, &quot;%&quot;)) +
+  scale_fill_manual(values = pal) +
+  labs(title = &quot;100% stacked bar chart&quot;, x = NULL, y = &quot;Share of cars&quot;, fill = &quot;Gears&quot;)</code></pre></div></section>
+<section id="lollipop"><h3>Lollipop chart <code>lollipop</code></h3><img src="plots/lollipop.png" alt="Lollipop chart"><div class="w"><button>Copy</button><pre><code>ggplot(head(cars[order(-cars$mpg), ], 12), aes(mpg, reorder(model, mpg))) +
+  geom_segment(aes(x = 0, xend = mpg, yend = model), color = &quot;#bbbbbb&quot;) +
+  geom_point(color = blue, size = 4) +
+  labs(title = &quot;Lollipop chart&quot;, subtitle = &quot;12 most efficient cars&quot;,
+       x = &quot;Miles per gallon&quot;, y = NULL)</code></pre></div></section>
+<section id="dumbbell"><h3>Dumbbell chart <code>dumbbell</code></h3><img src="plots/dumbbell.png" alt="Dumbbell chart"><div class="w"><button>Copy</button><pre><code>d &lt;- aggregate(cbind(cty, hwy) ~ class, mpg, mean)
+ggplot(d, aes(y = reorder(class, hwy))) +
+  geom_segment(aes(x = cty, xend = hwy, yend = class), color = &quot;#bbbbbb&quot;, linewidth = 1.2) +
+  geom_point(aes(cty, color = &quot;City&quot;), size = 4) +
+  geom_point(aes(hwy, color = &quot;Highway&quot;), size = 4) +
+  scale_color_manual(values = pal) +
+  labs(title = &quot;Dumbbell chart&quot;, subtitle = &quot;Average city and highway mileage&quot;,
+       x = &quot;Miles per gallon&quot;, y = NULL, color = NULL)</code></pre></div></section>
+<section id="diverging_bar"><h3>Diverging bar chart <code>diverging_bar</code></h3><img src="plots/diverging_bar.png" alt="Diverging bar chart"><div class="w"><button>Copy</button><pre><code>d &lt;- transform(cars, z = as.numeric(scale(mpg)))
+ggplot(d, aes(z, reorder(model, z), fill = z &gt; 0)) +
+  geom_col(width = 0.7) +
+  scale_fill_manual(values = c(&quot;TRUE&quot; = blue, &quot;FALSE&quot; = pal[8]),
+                    labels = c(&quot;TRUE&quot; = &quot;Above average&quot;, &quot;FALSE&quot; = &quot;Below average&quot;)) +
+  theme(axis.text.y = element_text(size = 7)) +
+  labs(title = &quot;Diverging bar chart&quot;, x = &quot;Mileage (standard deviations from mean)&quot;,
+       y = NULL, fill = NULL)</code></pre></div></section>
+<section id="pie"><h3>Pie chart <code>pie</code></h3><img src="plots/pie.png" alt="Pie chart"><div class="w"><button>Copy</button><pre><code>d &lt;- as.data.frame(table(cyl = cars$cyl), responseName = &quot;n&quot;)
+ggplot(d, aes(&quot;&quot;, n, fill = cyl)) +
+  geom_col(width = 1, color = &quot;white&quot;, linewidth = 1) +
+  geom_text(aes(label = n), position = position_stack(vjust = 0.5), size = 5) +
+  coord_polar(theta = &quot;y&quot;) + scale_fill_manual(values = pal) + no_axes +
+  labs(title = &quot;Pie chart&quot;, subtitle = &quot;Cars by number of cylinders&quot;, fill = NULL)</code></pre></div></section>
+<section id="donut"><h3>Donut chart <code>donut</code></h3><img src="plots/donut.png" alt="Donut chart"><div class="w"><button>Copy</button><pre><code>d &lt;- as.data.frame(table(cyl = cars$cyl), responseName = &quot;n&quot;)
+ggplot(d, aes(2, n, fill = cyl)) +
+  geom_col(width = 1, color = &quot;white&quot;, linewidth = 1) +
+  geom_text(aes(label = n), position = position_stack(vjust = 0.5), size = 5) +
+  coord_polar(theta = &quot;y&quot;) + xlim(0.5, 2.5) +
+  scale_fill_manual(values = pal) + no_axes +
+  labs(title = &quot;Donut chart&quot;, fill = NULL)</code></pre></div></section>
+<section id="polar_bar"><h3>Polar bar (coxcomb) chart <code>polar_bar</code></h3><img src="plots/polar_bar.png" alt="Polar bar (coxcomb) chart"><div class="w"><button>Copy</button><pre><code>ggplot(class_counts, aes(class, n)) +
+  geom_col(fill = blue, width = 0.9) + coord_polar(clip = &quot;off&quot;) +
+  labs(title = &quot;Polar bar (coxcomb) chart&quot;, x = NULL, y = &quot;Cars&quot;)</code></pre></div></section>
+<section id="waterfall"><h3>Waterfall chart <code>waterfall</code></h3><img src="plots/waterfall.png" alt="Waterfall chart"><div class="w"><button>Copy</button><pre><code>d &lt;- data.frame(step = c(&quot;Start&quot;, &quot;Sales&quot;, &quot;Services&quot;, &quot;Costs&quot;, &quot;Tax&quot;, &quot;End&quot;),
+                change = c(100, 60, 25, -45, -20, NA))
+d$end &lt;- c(cumsum(d$change[1:5]), sum(d$change[1:5]))
+d$start &lt;- c(0, head(d$end, 4), 0)
+d$type &lt;- c(&quot;Total&quot;, ifelse(d$change[2:5] &gt; 0, &quot;Increase&quot;, &quot;Decrease&quot;), &quot;Total&quot;)
+d$i &lt;- seq_len(nrow(d))
+ggplot(d, aes(fill = type)) +
+  geom_rect(aes(xmin = i - 0.35, xmax = i + 0.35, ymin = start, ymax = end)) +
+  scale_x_continuous(breaks = d$i, labels = d$step) +
+  scale_fill_manual(values = c(Total = &quot;#999999&quot;, Increase = blue, Decrease = pal[8])) +
+  labs(title = &quot;Waterfall chart&quot;, subtitle = &quot;Simulated data&quot;, x = NULL, y = &quot;Amount&quot;, fill = NULL)</code></pre></div></section>
+<h2>Relationships between variables</h2>
+<section id="scatter"><h3>Scatter plot <code>scatter</code></h3><img src="plots/scatter.png" alt="Scatter plot"><div class="w"><button>Copy</button><pre><code>ggplot(iris, aes(Petal.Length, Petal.Width, color = Species, shape = Species)) +
+  geom_point(size = 2.5, alpha = 0.8) + scale_color_manual(values = pal) +
+  labs(title = &quot;Scatter plot&quot;, x = &quot;Petal length (cm)&quot;, y = &quot;Petal width (cm)&quot;,
+       color = NULL, shape = NULL)</code></pre></div></section>
+<section id="scatter_with_trend"><h3>Scatter plot with regression line <code>scatter_with_trend</code></h3><img src="plots/scatter_with_trend.png" alt="Scatter plot with regression line"><div class="w"><button>Copy</button><pre><code>ggplot(mtcars, aes(wt, mpg)) +
+  geom_point(color = blue, size = 2.5) +
+  geom_smooth(method = &quot;lm&quot;, formula = y ~ x, color = pal[2], fill = &quot;#cccccc&quot;) +
+  labs(title = &quot;Scatter plot with regression line&quot;, subtitle = &quot;Band = 95% confidence interval&quot;,
+       x = &quot;Weight (1000 lb)&quot;, y = &quot;Miles per gallon&quot;)</code></pre></div></section>
+<section id="bubble"><h3>Bubble chart <code>bubble</code></h3><img src="plots/bubble.png" alt="Bubble chart"><div class="w"><button>Copy</button><pre><code>ggplot(cars, aes(wt, mpg, size = hp)) +
+  geom_point(shape = 21, fill = blue, color = &quot;white&quot;, alpha = 0.7) +
+  scale_size_area(max_size = 12) +
+  labs(title = &quot;Bubble chart&quot;, x = &quot;Weight (1000 lb)&quot;, y = &quot;Miles per gallon&quot;,
+       size = &quot;Horsepower&quot;)</code></pre></div></section>
+<section id="text_labels"><h3>Labelled scatter plot <code>text_labels</code></h3><img src="plots/text_labels.png" alt="Labelled scatter plot"><div class="w"><button>Copy</button><pre><code>ggplot(cars, aes(wt, mpg, label = model)) +
+  geom_point(color = blue, size = 2) +
+  geom_text(vjust = -0.8, size = 3, check_overlap = TRUE) +
+  scale_x_continuous(expand = expansion(mult = 0.12)) +
+  labs(title = &quot;Labelled scatter plot&quot;, subtitle = &quot;Overlapping labels are dropped&quot;,
+       x = &quot;Weight (1000 lb)&quot;, y = &quot;Miles per gallon&quot;)</code></pre></div></section>
+<section id="bin2d"><h3>2D histogram <code>bin2d</code></h3><img src="plots/bin2d.png" alt="2D histogram"><div class="w"><button>Copy</button><pre><code>ggplot(diamonds, aes(carat, price)) +
+  geom_bin_2d(bins = 50) +
+  scale_fill_gradient(low = seq_low, high = seq_high, transform = &quot;log10&quot;) +
+  labs(title = &quot;2D histogram&quot;, subtitle = &quot;About 54,000 diamonds; log color scale&quot;,
+       x = &quot;Carat&quot;, y = &quot;Price (USD)&quot;, fill = &quot;Count&quot;)</code></pre></div></section>
+<section id="hexbin"><h3>Hexbin plot <code>hexbin</code></h3><img src="plots/hexbin.png" alt="Hexbin plot"><div class="w"><button>Copy</button><pre><code>ggplot(diamonds, aes(carat, price)) +
+  geom_hex(bins = 40) +
+  scale_fill_gradient(low = seq_low, high = seq_high, transform = &quot;log10&quot;) +
+  labs(title = &quot;Hexbin plot&quot;, x = &quot;Carat&quot;, y = &quot;Price (USD)&quot;, fill = &quot;Count&quot;)</code></pre></div></section>
+<section id="density_2d"><h3>2D density contours <code>density_2d</code></h3><img src="plots/density_2d.png" alt="2D density contours"><div class="w"><button>Copy</button><pre><code>ggplot(faithful, aes(eruptions, waiting)) +
+  geom_point(color = &quot;#999999&quot;, size = 1) + geom_density_2d(color = blue) +
+  labs(title = &quot;2D density contours&quot;, x = &quot;Eruption length (min)&quot;, y = &quot;Wait (min)&quot;)</code></pre></div></section>
+<section id="filled_contour"><h3>Filled contour plot <code>filled_contour</code></h3><img src="plots/filled_contour.png" alt="Filled contour plot"><div class="w"><button>Copy</button><pre><code>ggplot(faithfuld, aes(eruptions, waiting, z = density)) +
+  geom_contour_filled(bins = 8) +
+  scale_fill_manual(values = colorRampPalette(c(seq_low, seq_high))(8)) +
+  theme(legend.position = &quot;right&quot;) +
+  labs(title = &quot;Filled contour plot&quot;, x = &quot;Eruption length (min)&quot;, y = &quot;Wait (min)&quot;,
+       fill = &quot;Density&quot;)</code></pre></div></section>
+<section id="heatmap"><h3>Heatmap <code>heatmap</code></h3><img src="plots/heatmap.png" alt="Heatmap"><div class="w"><button>Copy</button><pre><code>d &lt;- as.data.frame(as.table(tapply(airquality$Temp,
+       list(Month = month.abb[airquality$Month], Day = airquality$Day), mean)),
+       responseName = &quot;temp&quot;)
+d$Month &lt;- factor(d$Month, levels = rev(month.abb[5:9]))
+ggplot(d[!is.na(d$temp), ], aes(as.integer(as.character(Day)), Month, fill = temp)) +
+  geom_tile(color = &quot;white&quot;, linewidth = 0.6) +
+  scale_fill_gradient(low = seq_low, high = seq_high) +
+  labs(title = &quot;Heatmap&quot;, subtitle = &quot;New York daily temperature, 1973&quot;,
+       x = &quot;Day of month&quot;, y = NULL, fill = &quot;°F&quot;)</code></pre></div></section>
+<section id="correlation_matrix"><h3>Correlation matrix <code>correlation_matrix</code></h3><img src="plots/correlation_matrix.png" alt="Correlation matrix"><div class="w"><button>Copy</button><pre><code>d &lt;- as.data.frame(as.table(cor(mtcars)), responseName = &quot;r&quot;)
+ggplot(d, aes(Var1, Var2, fill = r)) +
+  geom_tile(color = &quot;white&quot;, linewidth = 0.8) +
+  geom_text(aes(label = sprintf(&quot;%.1f&quot;, r), color = abs(r) &gt; 0.65), size = 3) +
+  scale_fill_gradient2(low = pal[8], mid = &quot;#efefef&quot;, high = blue, limits = c(-1, 1)) +
+  scale_color_manual(values = c(&quot;FALSE&quot; = &quot;#191919&quot;, &quot;TRUE&quot; = &quot;white&quot;), guide = &quot;none&quot;) +
+  coord_equal() + theme(legend.position = &quot;right&quot;) +
+  labs(title = &quot;Correlation matrix&quot;, x = NULL, y = NULL)</code></pre></div></section>
+<h2>Change over time</h2>
+<section id="line"><h3>Line chart <code>line</code></h3><img src="plots/line.png" alt="Line chart"><div class="w"><button>Copy</button><pre><code>ggplot(economics, aes(date, unemploy / 1000)) +
+  geom_line(color = blue, linewidth = 0.8) +
+  labs(title = &quot;Line chart&quot;, subtitle = &quot;US unemployment&quot;, x = NULL, y = &quot;Millions of people&quot;)</code></pre></div></section>
+<section id="multi_line"><h3>Multiple line chart <code>multi_line</code></h3><img src="plots/multi_line.png" alt="Multiple line chart"><div class="w"><button>Copy</button><pre><code>ggplot(Orange, aes(age, circumference, color = factor(as.integer(as.character(Tree))))) +
+  geom_line(linewidth = 0.8) + geom_point(size = 2.5) +
+  scale_color_manual(values = pal) +
+  labs(title = &quot;Multiple line chart&quot;, subtitle = &quot;Growth of five orange trees&quot;,
+       x = &quot;Age (days)&quot;, y = &quot;Circumference (mm)&quot;, color = &quot;Tree&quot;)</code></pre></div></section>
+<section id="area"><h3>Area chart <code>area</code></h3><img src="plots/area.png" alt="Area chart"><div class="w"><button>Copy</button><pre><code>ggplot(economics, aes(date, psavert)) +
+  geom_area(fill = blue, alpha = 0.3) + geom_line(color = blue, linewidth = 0.8) +
+  labs(title = &quot;Area chart&quot;, subtitle = &quot;US personal savings rate&quot;, x = NULL, y = &quot;Percent&quot;)</code></pre></div></section>
+<section id="stacked_area"><h3>Stacked area chart <code>stacked_area</code></h3><img src="plots/stacked_area.png" alt="Stacked area chart"><div class="w"><button>Copy</button><pre><code>d &lt;- as.data.frame(as.table(WorldPhones), responseName = &quot;phones&quot;)
+d$year &lt;- as.integer(as.character(d$Var1))
+keep &lt;- c(&quot;N.Amer&quot;, &quot;Europe&quot;, &quot;Asia&quot;)
+d$region &lt;- factor(ifelse(d$Var2 %in% keep, as.character(d$Var2), &quot;Other&quot;),
+                   levels = c(keep, &quot;Other&quot;))
+d &lt;- aggregate(phones ~ year + region, d, sum)
+ggplot(d, aes(year, phones / 1000, fill = region)) +
+  geom_area(color = &quot;white&quot;, linewidth = 0.6) +
+  scale_fill_manual(values = c(pal[1:3], &quot;#999999&quot;)) +
+  labs(title = &quot;Stacked area chart&quot;, subtitle = &quot;Telephones by region&quot;,
+       x = NULL, y = &quot;Millions&quot;, fill = NULL)</code></pre></div></section>
+<section id="step"><h3>Step chart <code>step</code></h3><img src="plots/step.png" alt="Step chart"><div class="w"><button>Copy</button><pre><code>ggplot(head(economics, 36), aes(date, uempmed)) +
+  geom_step(color = blue, linewidth = 0.8) +
+  labs(title = &quot;Step chart&quot;, subtitle = &quot;Median weeks unemployed&quot;, x = NULL, y = &quot;Weeks&quot;)</code></pre></div></section>
+<section id="ribbon"><h3>Ribbon plot <code>ribbon</code></h3><img src="plots/ribbon.png" alt="Ribbon plot"><div class="w"><button>Copy</button><pre><code>d &lt;- data.frame(year = 1875:1972, level = as.numeric(LakeHuron))
+ggplot(d, aes(year)) +
+  geom_ribbon(aes(ymin = level - 1, ymax = level + 1), fill = seq_low) +
+  geom_line(aes(y = level), color = blue, linewidth = 0.8) +
+  labs(title = &quot;Ribbon plot&quot;, subtitle = &quot;Lake Huron level, with a band of 1 foot either side&quot;,
+       x = NULL, y = &quot;Feet&quot;)</code></pre></div></section>
+<section id="path"><h3>Path (connected) plot <code>path</code></h3><img src="plots/path.png" alt="Path (connected) plot"><div class="w"><button>Copy</button><pre><code>ggplot(economics, aes(unemploy / pop, psavert, color = as.numeric(format(date, &quot;%Y&quot;)))) +
+  geom_path(linewidth = 0.8) +
+  scale_color_gradient(low = &quot;#84b9f3&quot;, high = seq_high, breaks = c(1970, 1990, 2010)) +
+  labs(title = &quot;Path (connected) plot&quot;, subtitle = &quot;Two measures traced through time&quot;,
+       x = &quot;Unemployed share of population&quot;, y = &quot;Savings rate (%)&quot;, color = &quot;Year&quot;)</code></pre></div></section>
+<section id="gantt"><h3>Gantt chart <code>gantt</code></h3><img src="plots/gantt.png" alt="Gantt chart"><div class="w"><button>Copy</button><pre><code>d &lt;- data.frame(task = c(&quot;Plan&quot;, &quot;Design&quot;, &quot;Build&quot;, &quot;Test&quot;, &quot;Launch&quot;),
+                start = as.Date(&quot;2026-01-01&quot;) + c(0, 10, 25, 50, 70),
+                end   = as.Date(&quot;2026-01-01&quot;) + c(14, 30, 60, 72, 80))
+ggplot(d, aes(x = start, xend = end, y = reorder(task, -as.numeric(start)), yend = task)) +
+  geom_segment(linewidth = 8, color = blue) +
+  labs(title = &quot;Gantt chart&quot;, subtitle = &quot;Simulated data&quot;, x = NULL, y = NULL)</code></pre></div></section>
+<h2>Uncertainty and statistics</h2>
+<section id="error_bars"><h3>Means with error bars <code>error_bars</code></h3><img src="plots/error_bars.png" alt="Means with error bars"><div class="w"><button>Copy</button><pre><code>d &lt;- do.call(rbind, lapply(split(ToothGrowth, ToothGrowth[c(&quot;supp&quot;, &quot;dose&quot;)]), function(g)
+  data.frame(supp = g$supp[1], dose = g$dose[1], mean = mean(g$len),
+             se = sd(g$len) / sqrt(nrow(g)))))
+dodge &lt;- position_dodge(width = 0.3)
+ggplot(d, aes(factor(dose), mean, color = supp, group = supp)) +
+  geom_line(position = dodge, linewidth = 0.8) +
+  geom_errorbar(aes(ymin = mean - se, ymax = mean + se), width = 0.15, position = dodge) +
+  geom_point(size = 3, position = dodge) +
+  scale_color_manual(values = pal, labels = c(OJ = &quot;Orange juice&quot;, VC = &quot;Vitamin C&quot;)) +
+  labs(title = &quot;Means with error bars&quot;, subtitle = &quot;Guinea pig tooth growth, mean and standard error&quot;,
+       x = &quot;Dose (mg/day)&quot;, y = &quot;Tooth length&quot;, color = NULL)</code></pre></div></section>
+<section id="forest"><h3>Forest (coefficient) plot <code>forest</code></h3><img src="plots/forest.png" alt="Forest (coefficient) plot"><div class="w"><button>Copy</button><pre><code>fit &lt;- lm(mpg ~ wt + hp + qsec + am, mtcars)
+ci &lt;- confint(fit)[-1, ]
+d &lt;- data.frame(term = c(&quot;Weight&quot;, &quot;Horsepower&quot;, &quot;Quarter-mile time&quot;, &quot;Manual gearbox&quot;),
+                est = coef(fit)[-1], lo = ci[, 1], hi = ci[, 2])
+ggplot(d, aes(est, reorder(term, est))) +
+  geom_vline(xintercept = 0, color = &quot;#999999&quot;) +
+  geom_linerange(aes(xmin = lo, xmax = hi), color = blue, linewidth = 0.8) +
+  geom_point(color = blue, size = 3.5) +
+  labs(title = &quot;Forest (coefficient) plot&quot;, subtitle = &quot;Effect on mpg with 95% confidence interval&quot;,
+       x = &quot;Change in mpg per unit&quot;, y = NULL)</code></pre></div></section>
+<section id="kaplan_meier"><h3>Kaplan-Meier survival curve <code>kaplan_meier</code></h3><img src="plots/kaplan_meier.png" alt="Kaplan-Meier survival curve"><div class="w"><button>Copy</button><pre><code>fit &lt;- survival::survfit(survival::Surv(time, status) ~ sex, data = survival::lung)
+s &lt;- summary(fit, times = c(0, sort(unique(survival::lung$time))), extend = FALSE)
+d &lt;- data.frame(time = s$time, surv = s$surv, cens = s$n.censor,
+                sex = ifelse(s$strata == &quot;sex=1&quot;, &quot;Male&quot;, &quot;Female&quot;))
+ggplot(d, aes(time, surv, color = sex)) +
+  geom_step(linewidth = 0.8) +
+  geom_point(data = d[d$cens &gt; 0, ], shape = 3, size = 2) +
+  scale_color_manual(values = pal) + ylim(0, 1) +
+  labs(title = &quot;Kaplan-Meier survival curve&quot;, subtitle = &quot;Lung cancer data; + = censored&quot;,
+       x = &quot;Days&quot;, y = &quot;Survival probability&quot;, color = NULL)</code></pre></div></section>
+<section id="function_curve"><h3>Function curve <code>function_curve</code></h3><img src="plots/function_curve.png" alt="Function curve"><div class="w"><button>Copy</button><pre><code>ggplot(data.frame(x = c(-4, 4)), aes(x)) +
+  stat_function(fun = dnorm, geom = &quot;area&quot;, xlim = c(-1.96, 1.96), fill = seq_low) +
+  stat_function(fun = dnorm, color = blue, linewidth = 0.8) +
+  labs(title = &quot;Function curve&quot;, subtitle = &quot;Normal density; shaded area = 95%&quot;,
+       x = &quot;z&quot;, y = &quot;Density&quot;)</code></pre></div></section>
+<h2>Maps, surfaces and layouts</h2>
+<section id="raster"><h3>Raster image <code>raster</code></h3><img src="plots/raster.png" alt="Raster image"><div class="w"><button>Copy</button><pre><code>d &lt;- expand.grid(x = seq_len(nrow(volcano)), y = seq_len(ncol(volcano)))
+d$height &lt;- as.vector(volcano)
+ggplot(d, aes(x, y, fill = height)) +
+  geom_raster() + coord_equal(expand = FALSE) +
+  scale_fill_gradient(low = seq_low, high = seq_high) +
+  labs(title = &quot;Raster image&quot;, subtitle = &quot;Maungawhau volcano&quot;, x = NULL, y = NULL,
+       fill = &quot;Metres&quot;)</code></pre></div></section>
+<section id="map"><h3>Choropleth map <code>map</code></h3><img src="plots/map.png" alt="Choropleth map"><div class="w"><button>Copy</button><pre><code>arrests &lt;- transform(USArrests, region = tolower(rownames(USArrests)))
+states &lt;- map_data(&quot;state&quot;)
+states$murder &lt;- arrests$Murder[match(states$region, arrests$region)]
+ggplot(states, aes(long, lat, group = group, fill = murder)) +
+  geom_polygon(color = &quot;white&quot;, linewidth = 0.3) +
+  coord_quickmap() + no_axes +
+  scale_fill_gradient(low = seq_low, high = seq_high) +
+  labs(title = &quot;Choropleth map&quot;, subtitle = &quot;Murder arrests per 100,000, 1973&quot;, fill = NULL)</code></pre></div></section>
+<section id="vector_field"><h3>Vector field <code>vector_field</code></h3><img src="plots/vector_field.png" alt="Vector field"><div class="w"><button>Copy</button><pre><code>d &lt;- expand.grid(x = -5:5, y = -5:5)
+ggplot(d, aes(x, y, xend = x - y / 8, yend = y + x / 8)) +
+  geom_segment(arrow = arrow(length = unit(0.06, &quot;inches&quot;)), color = blue) +
+  coord_equal() + labs(title = &quot;Vector field&quot;, subtitle = &quot;Rotation around the origin&quot;)</code></pre></div></section>
+<section id="facets"><h3>Small multiples (facets) <code>facets</code></h3><img src="plots/facets.png" alt="Small multiples (facets)"><div class="w"><button>Copy</button><pre><code>ggplot(mpg, aes(displ, hwy)) +
+  geom_point(color = blue, alpha = 0.6) + facet_wrap(~class, nrow = 2) +
+  labs(title = &quot;Small multiples (facets)&quot;, x = &quot;Engine size (L)&quot;, y = &quot;Highway mpg&quot;)</code></pre></div></section>
+<script>document.querySelectorAll(".w button").forEach(b=>b.onclick=()=>{const c=b.nextElementSibling,r=document.createRange();r.selectNodeContents(c);const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand("copy");s.removeAllRanges();b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)})</script></body></html>
